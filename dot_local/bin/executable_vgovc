@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# govc against vCenter as the AD admin login, the password from the GNOME
+# keyring (service vcenter). The login (~/.config/vcenter/env) and password
+# come from bin/vcenter-setup in the work-laptop repo (make vcenter-setup);
+# TLS is verified against the system store (vCenter's CA, ca_certs role).
+#   vgovc about | vgovc ls / | vgovc find / -type h
+set -euo pipefail
+setup="$HOME/Code/work/work-laptop/bin/vcenter-setup"
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/vcenter/env"
+val() { sed -n "s/^$1=//p" "$conf" 2>/dev/null | tail -n1 || true; } # data, never sourced
+host=$(val VC_HOST)
+user=$(val VC_USER)
+if [[ -z $host || -z $user ]]; then
+  echo "vgovc: no vCenter login in $conf: run make vcenter-setup in ~/Code/work/work-laptop." >&2
+  exit 1
+fi
+pw=$(secret-tool lookup service vcenter host "$host" user "$user" 2>/dev/null) || pw=""
+if [[ -z $pw ]]; then
+  echo "vgovc: no vCenter password in the keyring for $user: run $setup --store." >&2
+  exit 1
+fi
+export GOVC_URL="https://$host" GOVC_USERNAME="$user" GOVC_PASSWORD="$pw"
+exec govc "$@"
