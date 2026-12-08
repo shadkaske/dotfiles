@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# pwsh with PowerCLI connected to vCenter, as vgovc's login (password from
+# the GNOME keyring; set up with make vcenter-setup in the work-laptop repo).
+#   vc-pwsh                                         interactive
+#   vc-pwsh 'Get-VMHost | Select Name,ConnectionState,Version'   one command
+# The certificate is verified (vCenter's CA is in the system store).
+set -euo pipefail
+setup="$HOME/Code/work/work-laptop/bin/vcenter-setup"
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/vcenter/env"
+val() { sed -n "s/^$1=//p" "$conf" 2>/dev/null | tail -n1 || true; } # data, never sourced
+host=$(val VC_HOST)
+user=$(val VC_USER)
+if [[ -z $host || -z $user ]]; then
+  echo "vc-pwsh: no vCenter login in $conf: run make vcenter-setup in ~/Code/work/work-laptop." >&2
+  exit 1
+fi
+pw=$(secret-tool lookup service vcenter host "$host" user "$user" 2>/dev/null) || pw=""
+if [[ -z $pw ]]; then
+  echo "vc-pwsh: no vCenter password in the keyring for $user: run $setup --store." >&2
+  exit 1
+fi
+export VC_HOST="$host" VC_USER="$user" VC_PASS="$pw"
+# shellcheck disable=SC2016 # PowerShell, expanded by pwsh
+init='$ErrorActionPreference = "Stop"
+$c = [pscredential]::new($env:VC_USER, (ConvertTo-SecureString $env:VC_PASS -AsPlainText -Force))
+Remove-Item Env:VC_PASS
+Connect-VIServer -Server $env:VC_HOST -Credential $c | Out-Null
+Remove-Variable c
+$ErrorActionPreference = "Continue"'
+if (($#)); then
+  exec pwsh -NoProfile -NoLogo -Command "$init"$'\n'"$*"
+fi
+# shellcheck disable=SC2016
+exec pwsh -NoLogo -NoExit -Command "$init"$'\n''Write-Host "Connected to $env:VC_HOST as $env:VC_USER"'
