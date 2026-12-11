@@ -24,7 +24,7 @@ enable_mpd() {
   command -v mpd >/dev/null || return 0
   if [[ $(systemctl --user is-enabled mpd.service 2>/dev/null) != "enabled" ]]; then
     systemctl --user enable mpd.service
-    systemctl --user enable mpd-mpris.service
+    systemctl --user enable mpDris2.service
   fi
 }
 
