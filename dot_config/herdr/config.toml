@@ -339,6 +339,8 @@ accent = "blue"
 # rows = [["state_icon", "machine", "workspace", "tab"], ["agent"]]
 # $agent_num is the sidebar position (focus_agent index), published by the
 # shadk.tab-numbers plugin. Assumes agent_panel_sort = "spaces".
+# The second row is the session's title (Claude's topic, or its /rename name),
+# kept current by herdr, so each agent is named instead of showing "claude".
 rows = [
   [
     "state_icon",
@@ -348,7 +350,7 @@ rows = [
     "tab",
   ],
   [
-    "agent",
+    "terminal_title_stripped",
   ],
 ]
 # Optional canonical agent IDs replace the default rows for matching agents.
