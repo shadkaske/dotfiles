@@ -40,6 +40,11 @@ keybind = ctrl+shift+e=unbind
 keybind = ctrl+shift+enter=unbind
 keybind = ctrl+enter=unbind
 
+{{/* GNOME's Clipboard Indicator pastes into terminals with
+     Ctrl+Shift+Insert; unbound, Ghostty sent it on as ESC[2;6~.
+     Ctrl+Shift+V still pastes; Shift+Insert still pastes the selection. */ -}}
+keybind = ctrl+shift+insert=paste_from_clipboard
+
 confirm-close-surface = false
 
 theme = {{ if lookPath "noctalia" }}noctalia{{ else }}light:Adwaita,dark:Ayu{{ end }}
